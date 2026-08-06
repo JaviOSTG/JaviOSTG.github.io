@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel de Cobranza</title>
+<style>
+  :root{
+    --ink:#16232F; --ink-2:#1F3140; --paper:#F4EFE4; --paper-dim:#E7E0D0;
+    --gold:#C9A227; --gold-dim:#8C7220; --alert:#B8384B; --teal:#4C7A72;
+    --text-dark:#20262B; --text-soft:#5B6570; --good:#3E7A4E;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background:var(--ink); color:var(--paper); min-height:100vh;
+  }
+  h1,h2,h3{ font-family:Georgia, 'Times New Roman', serif; }
+
+  header{
+    padding:22px 20px 0; max-width:980px; margin:0 auto;
+  }
+  header h1{ font-size:22px; font-weight:700; color:var(--paper); }
+  header p{ font-size:13px; color:rgba(244,239,228,0.55); margin-top:4px; }
+
+  nav{
+    display:flex; gap:2px; max-width:980px; margin:18px auto 0; padding:0 20px;
+    border-bottom:1px solid rgba(244,239,228,0.14);
+  }
+  nav button{
+    background:none; border:none; color:rgba(244,239,228,0.5);
+    padding:12px 16px; font-size:13.5px; font-weight:600; cursor:pointer;
+    border-bottom:2px solid transparent; font-family:inherit;
+  }
+  nav button.active{ color:var(--gold); border-bottom-color:var(--gold); }
+
+  main{ max-width:980px; margin:0 auto; padding:24px 20px 60px; }
+  .tab{ display:none; } .tab.active{ display:block; }
+
+  /* ---- GUIA ---- */
+  .metric-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:28px; }
+  @media(max-width:700px){ .metric-grid{grid-template-columns:1fr 1fr;} }
+  .m-card{ background:var(--ink-2); border:1px solid rgba(244,239,228,0.1); padding:14px; }
+  .m-card b{ display:block; color:var(--gold); font-size:13.5px; margin-bottom:4px; }
+  .m-card span{ font-size:12.5px; color:rgba(244,239,228,0.6); }
+
+  .cascada{ margin-bottom:10px; }
+  .step{
+    display:flex; gap:12px; padding:12px 14px; margin-bottom:8px;
+    background:var(--ink-2); border-left:3px solid var(--gold);
+  }
+  .step.pv{ border-left-color:var(--alert); background:rgba(184,56,75,0.08); }
+  .step .n{ font-family:Georgia,serif; color:var(--gold); font-weight:700; }
+  .step.pv .n{ color:var(--alert); }
+  .step div p{ font-size:13px; color:rgba(244,239,228,0.65); margin-top:2px; }
+  .step div b{ font-size:14.5px; }
+
+  details.obj{ background:var(--ink-2); margin-bottom:8px; border:1px solid rgba(244,239,228,0.08); }
+  details.obj summary{ padding:12px 14px; cursor:pointer; font-weight:600; font-size:14px; list-style:none; }
+  details.obj summary::-webkit-details-marker{ display:none; }
+  details.obj summary::before{ content:'+ '; color:var(--gold); }
+  details.obj[open] summary::before{ content:'– '; }
+  details.obj .body{ padding:0 14px 14px; font-size:13px; color:rgba(244,239,228,0.65); }
+  details.obj .script{ margin-top:8px; background:var(--ink); padding:10px 12px; border-left:2px solid var(--teal); font-size:12.5px; }
+
+  .checklist{ list-style:none; }
+  .checklist li{ padding:8px 0; border-bottom:1px solid rgba(244,239,228,0.08); font-size:13.5px; color:rgba(244,239,228,0.75); display:flex; gap:8px; }
+  .checklist li::before{ content:'✓'; color:var(--good); font-weight:700; }
+
+  /* ---- SPEECHES ---- */
+  .search{
+    width:100%; padding:10px 12px; margin-bottom:16px; background:var(--ink-2);
+    border:1px solid rgba(244,239,228,0.15); color:var(--paper); font-size:14px;
+  }
+  .sp-cat{ font-size:11.5px; text-transform:uppercase; letter-spacing:0.06em; color:var(--gold); margin:20px 0 8px; }
+  .sp-card{ background:var(--ink-2); padding:12px 14px; margin-bottom:8px; border:1px solid rgba(244,239,228,0.08); }
+  .sp-card b{ font-size:13.5px; display:block; margin-bottom:6px; }
+  .sp-card p{ font-size:13px; color:rgba(244,239,228,0.68); line-height:1.5; }
+  .sp-card.hidden{ display:none; }
+
+  /* ---- PROMESAS ---- */
+  .alert-box{
+    background:rgba(184,56,75,0.12); border:1px solid var(--alert); padding:12px 14px;
+    font-size:13px; margin-bottom:16px; display:none;
+  }
+  .alert-box.show{ display:block; }
+  form.pp-form{
+    background:var(--paper); color:var(--text-dark); padding:18px; margin-bottom:20px;
+    display:grid; grid-template-columns:1fr 1fr; gap:10px;
+  }
+  @media(max-width:600px){ form.pp-form{grid-template-columns:1fr;} }
+  form.pp-form label{ font-size:11.5px; font-weight:600; color:var(--text-soft); display:block; margin-bottom:3px; }
+  form.pp-form input, form.pp-form select, form.pp-form textarea{
+    width:100%; padding:8px 10px; border:1px solid rgba(32,38,43,0.2); font-size:13.5px; font-family:inherit;
+  }
+  form.pp-form .full{ grid-column:1 / -1; }
+  form.pp-form button{
+    grid-column:1/-1; background:var(--ink); color:var(--gold); border:none; padding:11px;
+    font-weight:700; cursor:pointer; font-size:14px; margin-top:4px;
+  }
+  table{ width:100%; border-collapse:collapse; font-size:12.5px; }
+  th{ text-align:left; padding:8px 6px; color:var(--gold); border-bottom:1px solid rgba(244,239,228,0.2); font-size:11px; text-transform:uppercase; }
+  td{ padding:8px 6px; border-bottom:1px solid rgba(244,239,228,0.08); }
+  tr.overdue td{ background:rgba(184,56,75,0.1); }
+  .badge{ padding:2px 7px; font-size:10.5px; font-weight:700; border-radius:2px; }
+  .badge.pend{ background:rgba(201,162,39,0.2); color:var(--gold); }
+  .badge.cumpl{ background:rgba(62,122,78,0.2); color:var(--good); }
+  .badge.incumpl{ background:rgba(184,56,75,0.2); color:var(--alert); }
+  .row-actions button{ background:none; border:none; color:rgba(244,239,228,0.5); cursor:pointer; font-size:11px; margin-right:6px; }
+  .row-actions button:hover{ color:var(--paper); }
+  .empty{ color:rgba(244,239,228,0.4); font-size:13px; padding:20px 0; text-align:center; }
+
+  /* ---- DASHBOARD ---- */
+  .dash-top{ display:flex; gap:20px; flex-wrap:wrap; align-items:center; margin-bottom:28px; }
+  .donut-wrap{ position:relative; width:180px; height:180px; flex-shrink:0; }
+  .donut-wrap .center{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .donut-wrap .pct{ font-family:Georgia,serif; font-size:30px; font-weight:700; color:var(--gold); }
+  .donut-wrap .sub{ font-size:11px; color:rgba(244,239,228,0.5); }
+  .goal-edit{ font-size:12.5px; color:rgba(244,239,228,0.6); }
+  .goal-edit input{ background:var(--ink-2); border:1px solid rgba(244,239,228,0.2); color:var(--paper); padding:6px 8px; font-size:13px; width:150px; margin-top:4px; }
+  .dash-stats{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  @media(max-width:600px){ .dash-stats{grid-template-columns:1fr 1fr;} }
+  .d-card{ background:var(--ink-2); padding:14px; border:1px solid rgba(244,239,228,0.1); }
+  .d-card .val{ font-family:Georgia,serif; font-size:20px; color:var(--paper); font-weight:700; }
+  .d-card .lbl{ font-size:11px; color:rgba(244,239,228,0.5); text-transform:uppercase; margin-top:3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Panel de Cobranza</h1>
+  <p>Uso personal — funciona offline, guarda todo en este navegador.</p>
+</header>
+
+<nav>
+  <button class="tab-btn active" data-tab="guia">Guía</button>
+  <button class="tab-btn" data-tab="speeches">Speeches</button>
+  <button class="tab-btn" data-tab="promesas">Promesas</button>
+  <button class="tab-btn" data-tab="dash">Dashboard</button>
+</nav>
+
+<main>
+
+  <!-- TAB 1: GUIA -->
+  <section class="tab active" id="guia">
+    <h2 style="margin-bottom:14px;">Métricas del sistema</h2>
+    <div class="metric-grid">
+      <div class="m-card"><b>Gestión</b><span>Cada intento de contacto (llamada, WhatsApp, email). Mínimo 120/día.</span></div>
+      <div class="m-card"><b>Cuenta</b><span>Titulares distintos trabajados en el día. Mínimo 70/día.</span></div>
+      <div class="m-card"><b>Contacto Directo</b><span>El titular real te atiende y se identifica.</span></div>
+      <div class="m-card"><b>Promesa de Pago</b><span>Confirmación de pago con fecha y monto, cargada al sistema.</span></div>
+      <div class="m-card"><b>Negociando</b><span>No confirma en 7 días. La mayoría de los casos cae acá.</span></div>
+      <div class="m-card"><b>Recupero mensual</b><span>Monto total cobrado vs objetivo del mes.</span></div>
+    </div>
+
+    <h2 style="margin:24px 0 14px;">Cascada de negociación</h2>
+    <div class="cascada">
+      <div class="step"><span class="n">1</span><div><b>Descuento</b><p>Oferta blanda de apertura, presentada como beneficio exclusivo.</p></div></div>
+      <div class="step"><span class="n">2</span><div><b>Quita</b><p>Reducción de capital/interés cuando hay intención pero el monto frena.</p></div></div>
+      <div class="step"><span class="n">3</span><div><b>Refinanciación</b><p>Reorganizar en cuotas cuando reconoce la deuda pero no tiene liquidez.</p></div></div>
+      <div class="step"><span class="n">4</span><div><b>Extensión de plazo</b><p>Se corre la fecha, siempre con día concreto de vuelta a llamar.</p></div></div>
+      <div class="step pv"><span class="n">5</span><div><b>Pago voluntario</b><p>Pedir % de la deuda (15-20%), no monto fijo, para evitar el pase a legal.</p></div></div>
+    </div>
+
+    <h2 style="margin:24px 0 14px;">Objeciones frecuentes</h2>
+    <details class="obj"><summary>"No puedo pagar este mes"</summary><div class="body">Objeción de timing, no de intención. Bajá a un monto parcial chico.<div class="script">"Entiendo, no hace falta el total. ¿Qué monto sí podés cubrir esta semana?"</div></div></details>
+    <details class="obj"><summary>"Dame más tiempo"</summary><div class="body">Nunca tiempo abierto: fecha exacta y consecuencia clara.<div class="script">"Te corro el plazo hasta el [día], pero ese día necesito una respuesta concreta."</div></div></details>
+    <details class="obj"><summary>"Después te llamo / estoy ocupado"</summary><div class="body">Cerrás horario específico ahí mismo.<div class="script">"¿Te parece si te llamo hoy a las [hora] o mañana a la mañana?"</div></div></details>
+    <details class="obj"><summary>"Estoy sin trabajo"</summary><div class="body">Validás y ofrecés la opción más chica posible.<div class="script">"Te entiendo, armemos un plan más chico. ¿Cuánto podés destinar aunque sea simbólico?"</div></div></details>
+    <details class="obj"><summary>"Voy a un abogado / contador"</summary><div class="body">No se discute, pero el plazo sigue corriendo.<div class="script">"Perfecto que te asesores. El plazo sigue corriendo, dejemos algo acordado hoy por las dudas."</div></div></details>
+    <details class="obj"><summary>"No sé qué hacer"</summary><div class="body">Está pidiendo que decidas vos. Ofrecé la opción más simple.<div class="script">"Te propongo lo más simple: un pago hoy de [monto] y el resto en cuotas. ¿Vamos por ahí?"</div></div></details>
+
+    <h2 style="margin:24px 0 14px;">Antes de la auditoría mensual</h2>
+    <ul class="checklist">
+      <li>Presentate y confirmá identidad del titular al inicio, siempre</li>
+      <li>Nombrá al menos 2 pasos de la cascada antes de pedir pago voluntario</li>
+      <li>Cerrá toda llamada con fecha y hora concreta, aunque no haya PP</li>
+      <li>Mantené tono profesional incluso si el deudor está a la defensiva</li>
+      <li>No prometas nada que el sistema/guía no contemple</li>
+    </ul>
+  </section>
+
+  <!-- TAB 2: SPEECHES -->
+  <section class="tab" id="speeches">
+    <input class="search" id="spSearch" placeholder="Buscar speech por palabra clave...">
+    <div id="spList">
+      <div class="sp-cat">Apertura</div>
+      <div class="sp-card" data-txt="apertura presentacion identificacion"><b>Apertura estándar</b><p>"Buenos días/tardes, hablo con [nombre]? Le habla [tu nombre] del estudio Ostengo Abogados, lo contacto por una gestión relacionada a su cuenta con [entidad]."</p></div>
+      <div class="sp-card" data-txt="apertura urgencia"><b>Apertura con urgencia</b><p>"Le comento que su cuenta tiene un plazo de resolución de 48 a 72 horas antes de avanzar a la siguiente etapa, por eso es importante que podamos resolverlo hoy."</p></div>
+
+      <div class="sp-cat">Negociación</div>
+      <div class="sp-card" data-txt="oferta exclusiva descuento quita"><b>Presentar oferta como exclusiva</b><p>"Tenemos habilitada una opción especial para regularizar su situación con [beneficio], pero está disponible solo por tiempo limitado."</p></div>
+      <div class="sp-card" data-txt="pago voluntario porcentaje monto"><b>Pedido de pago voluntario</b><p>"Para evitar que la cuenta pase al departamento legal, ¿podemos coordinar un pago de [% de la deuda] hoy mismo?"</p></div>
+      <div class="sp-card" data-txt="refinanciacion cuotas"><b>Ofrecer refinanciación</b><p>"Podemos reorganizar el total en cuotas accesibles para que pueda regularizar sin comprometer todo de una vez."</p></div>
+
+      <div class="sp-cat">Cierre</div>
+      <div class="sp-card" data-txt="cierre confirmacion fecha"><b>Cierre con confirmación</b><p>"Entonces quedamos en que el [fecha] realiza el pago de [monto] por [medio]. Le voy a mandar la confirmación por WhatsApp/email."</p></div>
+      <div class="sp-card" data-txt="cierre sin acuerdo seguimiento"><b>Cierre sin acuerdo</b><p>"Perfecto, quedamos en que lo vuelvo a contactar el [fecha] para definir esto. Que tenga buen día."</p></div>
+
+      <div class="sp-cat">Situaciones difíciles</div>
+      <div class="sp-card" data-txt="agresivo enojado tenso"><b>Deudor agresivo</b><p>"Entiendo su malestar, mi intención es ayudarlo a resolver esto de la mejor manera posible. ¿Podemos ver juntos qué opción le sirve?"</p></div>
+      <div class="sp-card" data-txt="niega deuda desconoce"><b>Niega la deuda</b><p>"Entiendo, le puedo enviar el detalle de la deuda por email para que lo revise, y coordinamos una nueva llamada para definir."</p></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: PROMESAS -->
+  <section class="tab" id="promesas">
+    <div class="alert-box" id="ppAlert"></div>
+
+    <form class="pp-form" id="ppForm">
+      <div><label>DNI</label><input type="text" id="f_dni" required></div>
+      <div><label>Nombre del titular</label><input type="text" id="f_titular" required></div>
+      <div><label>Cartera</label>
+        <select id="f_cartera">
+          <option>Cristal Cash</option><option>Tejada</option><option>Foto Multa</option><option>Otra</option>
+        </select>
+      </div>
+      <div><label>Monto prometido ($)</label><input type="number" id="f_monto" required></div>
+      <div><label>Fecha de la promesa</label><input type="date" id="f_fecha" required></div>
+      <div><label>Próximo seguimiento</label><input type="date" id="f_seguimiento"></div>
+      <div class="full"><label>Notas</label><textarea id="f_notas" rows="2"></textarea></div>
+      <button type="submit">Guardar promesa de pago</button>
+    </form>
+
+    <table>
+      <thead><tr><th>Titular</th><th>DNI</th><th>Cartera</th><th>Monto</th><th>Fecha PP</th><th>Seguimiento</th><th>Estado</th><th></th></tr></thead>
+      <tbody id="ppTableBody"></tbody>
+    </table>
+    <div class="empty" id="ppEmpty" style="display:none;">Todavía no cargaste ninguna promesa.</div>
+  </section>
+
+  <!-- TAB 4: DASHBOARD -->
+  <section class="tab" id="dash">
+    <div class="dash-top">
+      <div class="donut-wrap">
+        <svg viewBox="0 0 120 120" width="180" height="180">
+          <circle cx="60" cy="60" r="52" fill="none" stroke="#1F3140" stroke-width="14"/>
+          <circle id="donutArc" cx="60" cy="60" r="52" fill="none" stroke="#C9A227" stroke-width="14"
+            stroke-dasharray="0 1000" stroke-linecap="round" transform="rotate(-90 60 60)"/>
+        </svg>
+        <div class="center"><div class="pct" id="dashPct">0%</div><div class="sub">del objetivo</div></div>
+      </div>
+      <div class="goal-edit">
+        <label>Objetivo del mes ($)</label>
+        <input type="number" id="metaInput" value="10500000">
+      </div>
+    </div>
+    <div class="dash-stats">
+      <div class="d-card"><div class="val" id="dRecuperado">$0</div><div class="lbl">Recuperado (cumplidas)</div></div>
+      <div class="d-card"><div class="val" id="dFalta">$0</div><div class="lbl">Falta para el 100%</div></div>
+      <div class="d-card"><div class="val" id="dTicket">$0</div><div class="lbl">Ticket promedio</div></div>
+      <div class="d-card"><div class="val" id="dPend">0</div><div class="lbl">Promesas pendientes</div></div>
+      <div class="d-card"><div class="val" id="dCumpl">0</div><div class="lbl">Promesas cumplidas</div></div>
+      <div class="d-card"><div class="val" id="dIncumpl">0</div><div class="lbl">Promesas incumplidas</div></div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  // ---------- NAV ----------
+  document.querySelectorAll('.tab-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.tab).classList.add('active');
+      if(btn.dataset.tab==='dash') renderDash();
+    });
+  });
+
+  // ---------- SPEECHES SEARCH ----------
+  document.getElementById('spSearch').addEventListener('input', (e)=>{
+    const q = e.target.value.toLowerCase();
+    document.querySelectorAll('.sp-card').forEach(c=>{
+      const match = c.dataset.txt.includes(q) || c.innerText.toLowerCase().includes(q);
+      c.classList.toggle('hidden', q.length>0 && !match);
+    });
+  });
+
+  // ---------- PROMESAS: storage ----------
+  const STORAGE_KEY = 'cobranza_promesas_v1';
+  const META_KEY = 'cobranza_meta_v1';
+
+  function loadPromesas(){
+    try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }catch(e){ return []; }
+  }
+  function savePromesas(list){ localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); }
+  function loadMeta(){
+    try{ return JSON.parse(localStorage.getItem(META_KEY)) || {meta:10500000}; }catch(e){ return {meta:10500000}; }
+  }
+  function saveMeta(m){ localStorage.setItem(META_KEY, JSON.stringify(m)); }
+
+  let promesas = loadPromesas();
+
+  document.getElementById('ppForm').addEventListener('submit', (e)=>{
+    e.preventDefault();
+    const p = {
+      id: Date.now(),
+      dni: document.getElementById('f_dni').value,
+      titular: document.getElementById('f_titular').value,
+      cartera: document.getElementById('f_cartera').value,
+      monto: parseFloat(document.getElementById('f_monto').value)||0,
+      fecha: document.getElementById('f_fecha').value,
+      seguimiento: document.getElementById('f_seguimiento').value,
+      notas: document.getElementById('f_notas').value,
+      estado: 'Pendiente'
+    };
+    promesas.unshift(p);
+    savePromesas(promesas);
+    e.target.reset();
+    renderTable();
+  });
+
+  function cambiarEstado(id, estado){
+    const p = promesas.find(x=>x.id===id);
+    if(p){ p.estado = estado; savePromesas(promesas); renderTable(); }
+  }
+  function borrarPromesa(id){
+    promesas = promesas.filter(x=>x.id!==id);
+    savePromesas(promesas);
+    renderTable();
+  }
+  window.cambiarEstado = cambiarEstado;
+  window.borrarPromesa = borrarPromesa;
+
+  function fmtMoney(n){ return '$' + Math.round(n).toLocaleString('es-AR'); }
+
+  function renderTable(){
+    const tbody = document.getElementById('ppTableBody');
+    const today = new Date().toISOString().slice(0,10);
+    tbody.innerHTML = '';
+    document.getElementById('ppEmpty').style.display = promesas.length ? 'none':'block';
+
+    const overdue = promesas.filter(p=> p.estado==='Pendiente' && p.seguimiento && p.seguimiento <= today);
+    const alertBox = document.getElementById('ppAlert');
+    if(overdue.length){
+      alertBox.classList.add('show');
+      alertBox.innerHTML = '⚠ Tenés ' + overdue.length + ' promesa(s) con seguimiento vencido o para hoy: ' +
+        overdue.map(o=>o.titular).join(', ');
+    } else { alertBox.classList.remove('show'); }
+
+    promesas.forEach(p=>{
+      const tr = document.createElement('tr');
+      const isOverdue = p.estado==='Pendiente' && p.seguimiento && p.seguimiento <= today;
+      if(isOverdue) tr.classList.add('overdue');
+      const badgeClass = p.estado==='Cumplida'?'cumpl':(p.estado==='Incumplida'?'incumpl':'pend');
+      tr.innerHTML = `
+        <td>${p.titular}</td>
+        <td>${p.dni}</td>
+        <td>${p.cartera}</td>
+        <td>${fmtMoney(p.monto)}</td>
+        <td>${p.fecha||'-'}</td>
+        <td>${p.seguimiento||'-'}</td>
+        <td><span class="badge ${badgeClass}">${p.estado}</span></td>
+        <td class="row-actions">
+          <button onclick="cambiarEstado(${p.id},'Cumplida')">✓ Cumplida</button>
+          <button onclick="cambiarEstado(${p.id},'Incumplida')">✗ Incumplida</button>
+          <button onclick="borrarPromesa(${p.id})">Borrar</button>
+        </td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // ---------- DASHBOARD ----------
+  const metaInput = document.getElementById('metaInput');
+  let metaState = loadMeta();
+  metaInput.value = metaState.meta;
+  metaInput.addEventListener('input', ()=>{
+    metaState.meta = parseFloat(metaInput.value)||0;
+    saveMeta(metaState);
+    renderDash();
+  });
+
+  function renderDash(){
+    const cumplidas = promesas.filter(p=>p.estado==='Cumplida');
+    const pendientes = promesas.filter(p=>p.estado==='Pendiente');
+    const incumplidas = promesas.filter(p=>p.estado==='Incumplida');
+    const recuperado = cumplidas.reduce((s,p)=>s+p.monto,0);
+    const meta = metaState.meta || 1;
+    const pct = Math.min(100, (recuperado/meta)*100);
+
+    document.getElementById('dashPct').textContent = pct.toFixed(1)+'%';
+    document.getElementById('dRecuperado').textContent = fmtMoney(recuperado);
+    document.getElementById('dFalta').textContent = fmtMoney(Math.max(0, meta-recuperado));
+    document.getElementById('dTicket').textContent = cumplidas.length ? fmtMoney(recuperado/cumplidas.length) : '$0';
+    document.getElementById('dPend').textContent = pendientes.length;
+    document.getElementById('dCumpl').textContent = cumplidas.length;
+    document.getElementById('dIncumpl').textContent = incumplidas.length;
+
+    const circumference = 2 * Math.PI * 52;
+    const arcLen = (pct/100) * circumference;
+    document.getElementById('donutArc').setAttribute('stroke-dasharray', arcLen + ' ' + circumference);
+  }
+
+  renderTable();
+  renderDash();
+</script>
+
+</body>
+</html>
